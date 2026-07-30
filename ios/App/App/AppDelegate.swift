@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import UserNotifications
 import CoreLocation
+import WebKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -15,7 +16,36 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             if granted { DispatchQueue.main.async { application.registerForRemoteNotifications() } }
         }
         self.locationManager.requestWhenInUseAuthorization()
+        // Desativa o overscroll elástico (rubber-band) do WKWebView. Sem isso, ao
+        // chegar no limite da rolagem o WebView arrasta todo o conteúdo — inclusive
+        // a topbar `position: sticky` — dando a impressão de que a barra "desce".
+        // Buscamos o WKWebView na hierarquia (independente da API do Capacitor).
+        self.disableWebViewBounce()
         return true
+    }
+
+    /// Encontra o WKWebView do Capacitor e desliga o bounce vertical/horizontal.
+    /// Faz retry curto porque a webView é criada de forma assíncrona no launch.
+    private func disableWebViewBounce(attempt: Int = 0) {
+        if let webView = Self.findWebView(in: self.window?.rootViewController?.view) {
+            webView.scrollView.bounces = false
+            webView.scrollView.alwaysBounceVertical = false
+            webView.scrollView.alwaysBounceHorizontal = false
+            return
+        }
+        guard attempt < 50 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            self?.disableWebViewBounce(attempt: attempt + 1)
+        }
+    }
+
+    private static func findWebView(in view: UIView?) -> WKWebView? {
+        guard let view = view else { return nil }
+        if let webView = view as? WKWebView { return webView }
+        for sub in view.subviews {
+            if let found = findWebView(in: sub) { return found }
+        }
+        return nil
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
