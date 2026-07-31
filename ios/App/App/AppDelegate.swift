@@ -9,6 +9,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var window: UIWindow?
     let locationManager = CLLocationManager()
+    /// Marca que o app passou pelo background — usado para decidir se, ao voltar,
+    /// precisamos checar se o WKWebView "morreu" (tela azul presa).
+    private var wasBackgrounded = false
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
@@ -56,6 +59,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidEnterBackground(_ application: UIApplication) {
         // Use this method to release shared resources, save user data, invalidate timers, and store enough application state information to restore your application to its current state in case it is terminated later.
         // If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits.
+        self.wasBackgrounded = true
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
@@ -64,6 +68,28 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationDidBecomeActive(_ application: UIApplication) {
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
+        guard self.wasBackgrounded else { return }
+        self.wasBackgrounded = false
+        self.reloadWebViewIfTerminated()
+    }
+
+    /// Ao voltar do background, o iOS pode ter encerrado o processo de conteúdo do
+    /// WKWebView para liberar memória — o app reabre numa tela em branco/azul (a cor
+    /// de fundo) que fica "presa" porque nada dispara o reload. Aqui sondamos o
+    /// WebView: se a URL sumiu ou o JS não responde (processo morto), recarregamos.
+    /// Só age quando o WebView está realmente quebrado — resume normal mantém o
+    /// estado e a posição de rolagem, sem reload desnecessário.
+    private func reloadWebViewIfTerminated() {
+        guard let webView = Self.findWebView(in: self.window?.rootViewController?.view) else { return }
+        if webView.url == nil {
+            webView.reload()
+            return
+        }
+        webView.evaluateJavaScript("document.readyState") { result, error in
+            if error != nil || result == nil {
+                webView.reload()
+            }
+        }
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
