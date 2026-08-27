@@ -96,6 +96,25 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
     }
 
+    // MARK: - Push remoto (APNs)
+
+    /// O iOS entrega o device token AQUI, e em nenhum outro lugar. Sem repassar para o
+    /// Capacitor, o plugin de push nunca recebe nada: o app pedia a permissão em
+    /// `didFinishLaunching`, o usuário concedia, o iOS devolvia o token — e o token
+    /// morria no AppDelegate. Era o elo que faltava para o app das lojas receber
+    /// notificação (Web Push não existe dentro da WKWebView).
+    func application(_ application: UIApplication,
+                     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications,
+                                        object: deviceToken)
+    }
+
+    func application(_ application: UIApplication,
+                     didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications,
+                                        object: error)
+    }
+
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
         // Called when the app was launched with a url. Feel free to add additional processing here,
         // but if you want the App API to support tracking app url opens, make sure to keep this call

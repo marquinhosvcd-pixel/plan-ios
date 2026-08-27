@@ -2,7 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- production: TestFlight E App Store usam o ambiente de PRODUÇÃO do APNs.
+	     Sandbox vale só para build rodado direto do Xcode, que aqui não existe (o
+	     CI só produz build de distribuição). Com "development" o app de loja
+	     receberia token de sandbox e o APNs de produção o recusaria com
+	     BadDeviceToken. -->
 	<key>aps-environment</key>
-	<string>development</string>
+	<string>production</string>
 </dict>
 </plist>
